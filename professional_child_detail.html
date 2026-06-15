@@ -1,0 +1,231 @@
+<!-- templates/professional_dashboard.html -->
+{% extends "base.html" %}
+
+{% block title %}Sundhedspersonale Dashboard{% endblock %}
+
+{% block page_title %}👨‍⚕️ Sundhedspersonale Dashboard{% endblock %}
+
+{% block nav_buttons %}
+    <a href="{{ url_for('professional_dashboard') }}" class="nav-btn">🏠 Dashboard</a>
+    <a href="{{ url_for('messages') }}" class="nav-btn">💬 Beskeder {% if unread_messages > 0 %}({{ unread_messages }}){% endif %}</a>
+    <a href="{{ url_for('logout') }}" class="nav-btn logout">🚪 Log ud</a>
+{% endblock %}
+
+{% block content %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .stat-value {
+        font-size: 32px;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+    
+    .patient-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .patient-table th,
+    .patient-table td {
+        padding: 15px;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .patient-table th {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #4a5568;
+    }
+    
+    .alert-badge {
+        background: #fed7d7;
+        color: #c53030;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    
+    .warning-badge {
+        background: #feebc8;
+        color: #c05621;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    
+    .normal-badge {
+        background: #c6f6d5;
+        color: #22543d;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    
+    .view-btn {
+        background: #667eea;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    
+    .view-btn:hover {
+        background: #5a67d8;
+    }
+    
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .patient-table th,
+        .patient-table td {
+            padding: 10px;
+            font-size: 12px;
+        }
+    }
+</style>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div style="font-size: 36px;">👶</div>
+        <div class="stat-value">{{ children|length }}</div>
+        <div style="color: #718096;">Børn i systemet</div>
+    </div>
+    <div class="stat-card">
+        <div style="font-size: 36px;">🚨</div>
+        <div class="stat-value" style="color: #f56565;">
+            {{ children|selectattr('alerts_24h', '>', 0)|list|length }}
+        </div>
+        <div style="color: #718096;">Med aktive alarmer</div>
+    </div>
+    <div class="stat-card">
+        <div style="font-size: 36px;">💬</div>
+        <div class="stat-value" style="color: #4299e1;">{{ unread_messages }}</div>
+        <div style="color: #718096;">Ulæste beskeder</div>
+    </div>
+    <div class="stat-card">
+        <div style="font-size: 36px;">📊</div>
+        <div class="stat-value">{{ recent_alerts|length }}</div>
+        <div style="color: #718096;">Alarmer (24 timer)</div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-top: 0;">👶 Alle børn i systemet</h3>
+    <div style="overflow-x: auto;">
+        <table class="patient-table">
+            <thead>
+                <tr>
+                    <th>Barn</th>
+                    <th>Forælder</th>
+                    <th>Sidste måling</th>
+                    <th>Puls</th>
+                    <th>SpO₂</th>
+                    <th>Temp</th>
+                    <th>Status</th>
+                    <th>Handling</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for child in children %}
+                <tr>
+                    <td>
+                        <strong>{{ child.child_name }}</strong><br>
+                        <small style="color: #718096;">{{ child.date_of_birth }}</small>
+                    </td>
+                    <td>{{ child.parent_name }}</td>
+                    <td style="font-size: 13px;">
+                        {% if child.last_reading %}
+                            {{ child.last_reading.split(' ')[1][:5] if child.last_reading.split(' ')|length > 1 else child.last_reading[:16] }}
+                        {% else %}--{% endif %}
+                    </td>
+                    <td style="{% if child.latest_hr and (child.latest_hr > 150 or child.latest_hr < 60) %}color: #f56565; font-weight: bold;{% endif %}">
+                        {{ child.latest_hr or '--' }}
+                    </td>
+                    <td style="{% if child.latest_spo2 and child.latest_spo2 < 90 %}color: #f56565; font-weight: bold;{% endif %}">
+                        {{ child.latest_spo2 or '--' }}%
+                    </td>
+                    <td style="{% if child.latest_temp and child.latest_temp > 38.0 %}color: #f56565; font-weight: bold;{% endif %}">
+                        {{ child.latest_temp or '--' }}°C
+                    </td>
+                    <td>
+                        {% if child.alerts_24h > 0 %}
+                            <span class="alert-badge">🚨 {{ child.alerts_24h }} alarm(er)</span>
+                        {% elif child.latest_spo2 and child.latest_spo2 < 94 %}
+                            <span class="warning-badge">⚠️ Følg med</span>
+                        {% else %}
+                            <span class="normal-badge">✅ Normal</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('professional_view_child', child_id=child.child_id) }}" class="view-btn">
+                            📊 Se
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if recent_alerts %}
+<div class="card">
+    <h3 style="margin-top: 0; color: #f56565;">🚨 Seneste alarmer</h3>
+    <div style="max-height: 400px; overflow-y: auto;">
+        {% for alert in recent_alerts %}
+        <div style="padding: 15px; border-bottom: 1px solid #e2e8f0;">
+            <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <strong>{{ alert.child_name }}</strong>
+                    <span style="color: #718096; font-size: 13px;">(Forælder: {{ alert.parent_name }})</span>
+                </div>
+                <span style="color: #718096; font-size: 12px;">{{ alert.timestamp }}</span>
+            </div>
+            <div style="margin-top: 10px; padding: 10px; background: #fff5f5; border-radius: 10px;">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <span>❤️ Puls: {{ alert.heart_rate }} bpm</span>
+                    <span>🫁 SpO₂: {{ alert.oxygen_saturation }}%</span>
+                    <span>🌡️ Temp: {{ alert.temperature }}°C</span>
+                </div>
+                {% if alert.alert_type %}
+                <div style="margin-top: 8px; font-weight: bold; color: #c53030;">
+                    {{ alert.alert_type }}
+                </div>
+                {% endif %}
+            </div>
+            <div style="margin-top: 10px;">
+                <a href="{{ url_for('professional_view_child', child_id=alert.child_id) }}" class="view-btn" style="background: #48bb78;">
+                    👶 Se barn
+                </a>
+                <a href="{{ url_for('messages') }}" class="view-btn" style="background: #4299e1;">
+                    💬 Kontakt forælder
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+<!-- templates/view_message.html -->
+{% extends "base.html" %}
+
+{% block title %}Besked{% endblock %}
+
+{% block page_title %}Besked{% endblock %}
+
+{% block nav_buttons %}
+    <a href="{{ url_for('messages') }}" class="nav-btn back">← Tilbage</a>
+    {% if session.user_type == 'parent' %}
+        <a href="{{ url_for('parent_dashboard') }}" class="nav-btn">🏠 Dashboard</a>
+    {% else %}
+        <a href="{{ url_for('professional_dashboard') }}" class="nav-btn">🏠 Dashboard</a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="nav-btn logout">🚪 Log ud</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 20px;">
+        <h2 style="margin: 0 0 15px 0;">{{ message.subject }}</h2>
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: #718096; font-size: 14px;">
+            <div>
+                <strong>Fra:</strong> {{ message.sender_name }}<br>
+                <strong>Til:</strong> {{ message.receiver_name }}
+            </div>
+            <div>
+                <strong>Dato:</strong> {{ message.sent_date }}
+            </div>
+        </div>
+    </div>
+    
+    <div style="line-height: 1.6; padding: 20px; background: #f8fafc; border-radius: 16px; margin-bottom: 25px;">
+        {{ message.content|replace('\n', '<br>')|safe }}
+    </div>
+    
+    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+        <a href="{{ url_for('messages') }}?reply_to={{ message.sender_id if message.receiver_id == session.user_id else message.receiver_id }}&subject=Re: {{ message.subject }}" 
+           class="nav-btn" style="background: #48bb78;">
+            📨 Svar
+        </a>
+        <form method="POST" action="{{ url_for('delete_message', message_id=message.message_id) }}" 
+              style="display: inline;" onsubmit="return confirm('Slet denne besked?');">
+            <button type="submit" class="nav-btn" style="background: #f56565;">🗑️ Slet</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

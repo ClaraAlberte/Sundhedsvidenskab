@@ -1,0 +1,61 @@
+<!-- templates/login.html -->
+{% extends "base.html" %}
+
+{% block title %}Login - Pædiatrisk Monitoringssystem{% endblock %}
+
+{% block page_title %}Login{% endblock %}
+
+{% block content %}
+<div style="max-width: 450px; margin: 0 auto;">
+    <div class="card">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="font-size: 60px;">🩺</div>
+            <h2 style="color: #2d3748; margin-top: 10px;">Velkommen tilbage</h2>
+            <p style="color: #718096;">Log ind på dit barns armbåndssystem</p>
+        </div>
+        
+        <form method="POST" action="/login">
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Brugernavn</label>
+                <input type="text" name="username" required 
+                       style="width: 100%; padding: 14px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px;">
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Adgangskode</label>
+                <input type="password" name="password" required 
+                       style="width: 100%; padding: 14px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px;">
+            </div>
+            
+            <div style="margin-bottom: 25px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Log ind som</label>
+                <div style="display: flex; gap: 20px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="radio" name="user_type" value="parent" checked style="width: 18px; height: 18px;">
+                        <span>👨‍👩‍👧 Forælder</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="radio" name="user_type" value="professional" style="width: 18px; height: 18px;">
+                        <span>👨‍⚕️ Sundhedspersonale</span>
+                    </label>
+                </div>
+            </div>
+            
+            <button type="submit" 
+                    style="width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                           color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: 600; 
+                           cursor: pointer;">
+                🔐 Log ind
+            </button>
+        </form>
+        
+        <div style="text-align: center; margin-top: 25px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+            <p style="color: #718096; font-size: 14px;">
+                <strong>Demo logins:</strong><br>
+                Forælder: mama_sarah / childcare123<br>
+                Sundhedspersonale: nurse_anna / anna123
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

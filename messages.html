@@ -1,0 +1,269 @@
+<!-- templates/messages.html -->
+{% extends "base.html" %}
+
+{% block title %}Beskeder{% endblock %}
+
+{% block page_title %}💬 Beskeder{% endblock %}
+
+{% block nav_buttons %}
+    {% if session.user_type == 'parent' %}
+        <a href="{{ url_for('parent_dashboard') }}" class="nav-btn back">← Dashboard</a>
+    {% else %}
+        <a href="{{ url_for('professional_dashboard') }}" class="nav-btn back">← Dashboard</a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="nav-btn logout">🚪 Log ud</a>
+{% endblock %}
+
+{% block content %}
+<style>
+    .tabs {
+        display: flex;
+        gap: 5px;
+        background: #f8fafc;
+        padding: 5px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+    }
+    
+    .tab {
+        flex: 1;
+        padding: 12px;
+        text-align: center;
+        background: none;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #718096;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .tab.active {
+        background: white;
+        color: #667eea;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .message-item {
+        padding: 15px;
+        border-bottom: 1px solid #e2e8f0;
+        cursor: pointer;
+        transition: background 0.3s;
+        text-decoration: none;
+        display: block;
+        color: inherit;
+    }
+    
+    .message-item:hover {
+        background: #f8fafc;
+    }
+    
+    .message-item.unread {
+        background: #ebf8ff;
+        border-left: 4px solid #4299e1;
+    }
+    
+    .message-subject {
+        font-weight: bold;
+        font-size: 16px;
+        margin-bottom: 5px;
+    }
+    
+    .message-meta {
+        font-size: 12px;
+        color: #718096;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .new-message-card {
+        background: white;
+        border-radius: 20px;
+        padding: 25px;
+        margin-top: 20px;
+    }
+    
+    .new-message-card h3 {
+        margin-top: 0;
+        margin-bottom: 20px;
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        font-size: 14px;
+    }
+    
+    .form-group textarea {
+        resize: vertical;
+        min-height: 120px;
+    }
+    
+    .btn-send {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 50px;
+        color: #a0aec0;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        display: block;
+    }
+</style>
+
+<div class="tabs">
+    <button class="tab active" onclick="showTab('inbox', event)">📥 Indbakke</button>
+    <button class="tab" onclick="showTab('sent', event)">📤 Sendte</button>
+    <button class="tab" onclick="showTab('new', event)">✏️ Ny besked</button>
+</div>
+
+<div id="inbox" class="tab-content active">
+    <div class="card" style="padding: 0; overflow: hidden;">
+        {% if received %}
+            {% for message in received %}
+            <a href="{{ url_for('view_message', message_id=message.message_id) }}" 
+               class="message-item {% if message.is_read == 0 %}unread{% endif %}">
+                <div class="message-subject">
+                    {{ message.subject }}
+                    {% if message.is_read == 0 %}
+                        <span style="background: #4299e1; color: white; padding: 2px 8px; border-radius: 12px; font-size: 10px; margin-left: 8px;">NY</span>
+                    {% endif %}
+                </div>
+                <div class="message-meta">
+                    <span>Fra: {{ message.sender_name }}</span>
+                    <span>{{ message.sent_date }}</span>
+                </div>
+                <div style="font-size: 13px; color: #4a5568; margin-top: 5px;">
+                    {{ message.content[:80] }}{% if message.content|length > 80 %}...{% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i>📭</i>
+                <p>Ingen beskeder i indbakken</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="sent" class="tab-content" style="display: none;">
+    <div class="card" style="padding: 0; overflow: hidden;">
+        {% if sent %}
+            {% for message in sent %}
+            <a href="{{ url_for('view_message', message_id=message.message_id) }}" class="message-item">
+                <div class="message-subject">{{ message.subject }}</div>
+                <div class="message-meta">
+                    <span>Til: {{ message.receiver_name }}</span>
+                    <span>{{ message.sent_date }}</span>
+                </div>
+                <div style="font-size: 13px; color: #4a5568; margin-top: 5px;">
+                    {{ message.content[:80] }}{% if message.content|length > 80 %}...{% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i>📤</i>
+                <p>Ingen sendte beskeder</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="new" class="tab-content" style="display: none;">
+    <div class="new-message-card">
+        <h3>✏️ Send ny besked</h3>
+        <form method="POST" action="{{ url_for('send_message') }}">
+            <div class="form-group">
+                <label>Til</label>
+                <select name="receiver_id" required>
+                    <option value="">Vælg modtager...</option>
+                    {% for recipient in recipients %}
+                        <option value="{{ recipient.id }}" {% if request.args.get('reply_to') == recipient.id|string %}selected{% endif %}>
+                            {{ recipient.full_name }} 
+                            ({{ 'Forælder' if recipient.user_type == 'parent' else 'Sundhedspersonale' }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Emne</label>
+                <input type="text" name="subject" required value="{{ request.args.get('subject', '') }}">
+            </div>
+            
+            <div class="form-group">
+                <label>Besked</label>
+                <textarea name="content" required placeholder="Skriv din besked her..."></textarea>
+            </div>
+            
+            <button type="submit" class="btn-send">📨 Send besked</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showTab(tabId, event) {
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.style.display = 'none';
+        });
+        document.getElementById(tabId).style.display = 'block';
+        
+        document.querySelectorAll('.tab').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+    }
+    
+    // Check URL for reply parameters
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const replyTo = urlParams.get('reply_to');
+        const subject = urlParams.get('subject');
+        
+        if (replyTo || subject) {
+            const newTab = document.querySelector('.tab:last-child');
+            const fakeEvent = { target: newTab };
+            showTab('new', fakeEvent);
+            
+            if (replyTo) {
+                const select = document.querySelector('select[name="receiver_id"]');
+                if (select) select.value = replyTo;
+            }
+            if (subject) {
+                const subjectInput = document.querySelector('input[name="subject"]');
+                if (subjectInput) subjectInput.value = subject;
+            }
+        }
+    });
+</script>
+{% endblock %}
